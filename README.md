@@ -50,3 +50,50 @@ Correlation heatmap	Data science team	retention_offer_declined and churned have 
 
 C-4. Outlier detection trade-off
 The 1.5* IQR rule is a balanced choice for manual review, flagging 160 tickets. The stricter 3* IQR rule flags only 34 tickets, potentially missing 126 problematic cases flagged by the chosen rule. The looser 1* IQR rule flags 254 tickets, increasing the review workload by 94 tickets. The IQR method is preferable to the z-score method for this skewed distribution.
+
+D-1. Data leakage
+- retention_offer_declined (AUC 0.9233) and cancellation_reason (AUC 1.000) are leakage features because they are recorded during the cancellation process and are unavailable at the intended prediction time.
+- Including these features artificially increases test AUC from 0.8602 to 1.000.
+- A production point-in-time feature availability check would prevent such leakage by ensuring every feature is available before prediction.
+
+D-2. Model selection trade-off
+Model	CV AUC	AUC mean ± 2 SD range	Training accuracy	CV accuracy	Mean fit time
+Logistic regression	0.8783	0.8225–0.9340	90.24%	89.84%	0.0059 s
+Random forest (100)	0.8509	0.7753–0.9266	99.99%	89.06%	0.1171 s
+Gradient boosting (0.1)	0.8699	0.8240–0.9159	94.37%	89.37%	0.1260 s
+Choice: Logistic regression, because it has the highest mean CV AUC, fastest training among these three models, interpretable coefficients and a small training-validation accuracy gap.
+
+Reject random forest because of its overfitting and gradient boosting because of its higher computational cost and slightly lower mean AUC. The AUC ranges overlap, so superiority is not statistically established. Logistic regression sacrifices the ability to capture complex nonlinear relationships automatically.
+
+Source: outputs/model_comparison.csv.
+
+D-3. Class imbalance trade-off
+Strategy	Accuracy	Precision	Recall	F1
+No correction	88.49%	65.71%	34.85%	0.4554
+Class-weight balanced	79.08%	37.31%	75.76%	0.5000
+SMOTE	79.29%	37.40%	74.24%	0.4975
+For a recall-focused retention call list, class-weight balancing is preferable at the default 0.5 threshold because it increases recall by 40.91 percentage points over the uncorrected model.
+
+However, accuracy decreases by 9.41 percentage points and precision decreases by 28.40 percentage points, resulting in more unnecessary calls. For financially optimized outreach, use the plain logistic regression with the threshold selected in D-4.
+
+Source: outputs/imbalance_comparison.csv.
+
+D-4. Financial threshold trade-off
+Metric	Net-value optimal	F1 optimal
+Threshold	0.30	0.25
+True positives	37	40
+False positives	33	41
+False negatives	29	26
+Total calls	70	81
+Net value	INR 27,160	INR 26,700
+Choosing the F1-optimal threshold instead of the financial threshold loses INR 460 and requires 11 additional calls.
+
+When contact cost doubles from INR 500 to INR 1,000, the optimal threshold moves to 0.70, generating INR 8,880 in net value. Since 0.70 is the upper limit of the tested grid, a higher threshold could potentially perform better.
+Source: outputs/threshold_table.csv and outputs/chosen_threshold.json.
+
+D-5. Business actions from coefficients
+Feature	Coefficient	Business action
+usage_change_pct	-0.9399	Proactively contact subscribers whose data usage is declining.
+monthly_charges_inr	+0.8951	Review affordable plan alternatives and personalized retention offers for high-paying subscribers.
+The coefficients represent associations with churn, not causal relationships. They do not prove that reducing charges or increasing usage will prevent churn.
+Source: outputs/lr_coefficients.csv
