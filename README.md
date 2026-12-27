@@ -1,5 +1,86 @@
 
+## Setup and Execution
 
+### Prerequisites
+
+- Python 3.12 or above
+- Git
+- Windows PowerShell or VS Code Terminal
+
+### 1. Environment Setup
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+### 2. Generate Dataset
+
+```powershell
+python generate_data.py
+```
+
+### 3. Part A — Data Ingestion and Cleaning
+
+```powershell
+python part_a_ingest.py
+python part_a_clean.py
+```
+
+### 4. Part B — SQL and Feature Engineering
+
+```powershell
+python build_db.py
+python run_queries.py
+python part_b_reconcile.py
+```
+
+### 5. Part C — Statistical Analysis
+
+```powershell
+python part_c_stats.py
+pytest -q tests/test_charts.py
+```
+
+### 6. Part D — Churn Prediction
+
+```powershell
+python part_d_model.py
+```
+
+### 7. Part E — Grounded Care Assistant
+
+```powershell
+python part_e_extract.py
+python rag.py
+python guards.py
+python part_e_queue.py
+pytest -q tests/test_app.py
+```
+
+### 8. Launch Streamlit Application
+
+```powershell
+streamlit run app.py
+```
+
+### 9. Run All Automated Tests
+
+```powershell
+pytest -q
+```
+
+### Reproducibility
+
+- All scripts must be executed from the project root directory in the specified order.
+- Dependencies are pinned in `requirements.txt`.
+- Fixed random seeds ensure reproducible experimental results.
+- Cleaned datasets are stored in `data/clean/`.
+- Evaluation reports are stored in `outputs/`.
+- The project runs offline using the provided mock API and mock LLM without external API keys.
+
+### Question and Answers
 
 A.1. 
 - The 30 exact duplicates and 20 stale duplicates could overrepresent certain subscribers and bias model predictions.
