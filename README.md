@@ -97,3 +97,62 @@ usage_change_pct	-0.9399	Proactively contact subscribers whose data usage is dec
 monthly_charges_inr	+0.8951	Review affordable plan alternatives and personalized retention offers for high-paying subscribers.
 The coefficients represent associations with churn, not causal relationships. They do not prove that reducing charges or increasing usage will prevent churn.
 Source: outputs/lr_coefficients.csv
+
+E.1:
+| Maximum attempts | Accepted | Rejected | Model calls | Prompt characters |
+|---|---:|---:|---:|---:|
+| 1 | 230 | 70 | 300 | 173669 |
+| 2 | 293 | 7 | 370 | 220348 |
+| 3 | 293 | 7 | 377 | 225113 |
+
+- The second attempt recovers 63 additional tickets at the cost of 70 extra model calls and 46,679 additional prompt characters.
+- The third attempt adds seven calls and 4,765 characters without recovering any additional tickets.
+- Choose two attempts, achieving 97.67% acceptance and 100% issue-type agreement among accepted tickets.
+- The seven permanently rejected tickets should be routed to manual review rather than retried indefinitely or repaired automatically.
+- Prompt cleaning reduces characters from 30,747 to 28,469, saving 7.41%.
+Evidence: extraction_tradeoff.csv, extraction_quality.json, prompt_cleaning.json
+
+E.2:
+| Strategy | k | Threshold | Correct answers | Wrong answers | Over-refusals |
+|---|---:|---:|---:|---:|---:|
+| article | 3 | 0.15 | 21 | 3 | 8 |
+| article | 3 | 0.30 | 19 | 0 | 11 |
+| article | 3 | 0.40 | 9 | 0 | 21 |
+| window | 3 | 0.15 | 17 | 9 | 6 |
+
+- Increasing the threshold reduces wrong answers but increases over-refusals.
+- Window chunking with k=3 introduces fragmented, overlapping and potentially irrelevant context, contributing to nine wrong answers at threshold 0.15.
+- Choose article chunking, k=3 and threshold 0.30, achieving zero wrong answers and ten correct refusals.
+- This sacrifices two correct answers compared with the configuration having the highest correct-answer count.
+- The offline embedding matches shared words rather than semantic meaning, limiting article hit@1 to 70%.
+Evidence: retrieval_eval.csv, rag_choice.json
+
+E.3:
+| Guard | What it prevents | Limitation |
+|---|---|---|
+| Empty input | Accidental blank requests | Cannot detect meaningless nonempty text |
+| Length limit | Oversized prompts | Short malicious prompts remain possible |
+| Blocked keywords | Known prompt injection phrases | Paraphrased attacks may bypass detection |
+| Repeated characters | Spam and accidental repeated keystrokes | Cannot detect sophisticated spam |
+| Rate limiter | Excessive requests within 60 seconds | Distributed abuse may bypass a per-instance limiter |
+| Customer text is data, not instruction | Treating customer instructions as system commands | Does not guarantee protection against every injection |
+The six-rule prompt reduced hallucinations from 16 to 0 and successful injections from 4 to 0 in the offline evaluation. All 14 guard tests passed, but this does not establish complete production security.
+
+Evidence: guard_results.csv, rate_limit_results.csv, prompt_ablation.csv.
+
+E.4:
+| Metric | Urgency-only | Risk-aware |
+|---|---:|---:|
+| Tickets | 25 | 25 |
+| Distinct subscribers | 25 | 23 |
+| Actual churn rate | 12% | 60.87% |
+| Actual churners represented | 3 | 14 |
+
+The risk-aware queue increases the observed churn rate from 12% to 60.87%, achieving a lift of 4.39 relative to the overall churn rate of 13.86%.
+
+It prioritizes urgent high-risk customers instead of spending capacity on the 17 low-risk tickets found in the urgency-only queue. However, duplicate subscribers reduce unique customer coverage from 25 to 23.
+
+Urgency should remain the primary sorting criterion so that low-risk customers with urgent problems are not automatically deprioritized behind less urgent cases. The results demonstrate prioritization effectiveness, not proven churn prevention.
+
+Evidence: priority_queue.csv, queue_evaluation.json.
+
