@@ -1,0 +1,6 @@
+.env
+data/care.db
+__pycache__/
+.venv/
+.pytest_cache/
+*.pyc
